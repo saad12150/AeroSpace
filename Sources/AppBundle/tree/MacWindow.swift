@@ -4,6 +4,11 @@ import Common
 final class MacWindow: Window {
     let macApp: MacApp
     private var prevUnhiddenProportionalPositionInsideWorkspaceRect: CGPoint?
+    /// nil if the window isn't hidden in the corner
+    var hiddenPosition: CGPoint? {
+        get { prevUnhiddenProportionalPositionInsideWorkspaceRect }
+        set { prevUnhiddenProportionalPositionInsideWorkspaceRect = newValue }
+    }
 
     @MainActor
     private init(_ id: UInt32, _ actor: MacApp, lastFloatingSize: CGSize?, parent: NonLeafTreeNodeObject, adaptiveWeight: CGFloat, index: Int) {
@@ -36,6 +41,7 @@ final class MacWindow: Window {
 
         try await debugWindowsIfRecording(window, .cancellable)
         if try await !restoreClosedWindowsCacheIfNeeded(newlyDetectedWindow: window) {
+            await moveToRememberedWorkspace(window)
             await tryOnWindowDetected(window)
         }
         return window

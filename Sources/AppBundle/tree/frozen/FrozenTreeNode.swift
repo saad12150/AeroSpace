@@ -1,13 +1,13 @@
 import AppKit
 import Common
 
-enum FrozenTreeNode: Sendable {
+enum FrozenTreeNode: Codable, Equatable, Sendable {
     case container(FrozenContainer)
     case window(FrozenWindow)
 }
 
-struct FrozenContainer: Sendable {
-    let children: [FrozenTreeNode]
+struct FrozenContainer: Codable, Equatable, Sendable {
+    private(set) var children: [FrozenTreeNode]
     let layout: Layout
     let orientation: Orientation
     let weight: CGFloat
@@ -30,9 +30,22 @@ struct FrozenContainer: Sendable {
         orientation = container.orientation
         weight = getWeightOrNil(container) ?? 1
     }
+
+    func keepingWindows(_ predicate: (UInt32) -> Bool) -> FrozenContainer {
+        var result = self
+        result.children = children.compactMap { child in
+            switch child {
+                case .window(let w): return predicate(w.id) ? child : nil
+                case .container(let c):
+                    let filtered = c.keepingWindows(predicate)
+                    return filtered.children.isEmpty ? nil : .container(filtered)
+            }
+        }
+        return result
+    }
 }
 
-struct FrozenWindow: Sendable {
+struct FrozenWindow: Codable, Equatable, Sendable {
     let id: UInt32
     let weight: CGFloat
 

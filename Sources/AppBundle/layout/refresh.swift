@@ -49,7 +49,7 @@ func runHeavyCompleteRefreshSession(
         }
     }
     switch res {
-        case .success(()): break
+        case .success(()): scheduleLayoutSaving()
         case .failure(let err as CancellationError): check(assumeCancellable, "Non cancellable refresh session was canceled: \(err) (\(type(of: err)))")
         case .failure(let err): die("Illegal error: \(err)")
     }
@@ -135,6 +135,7 @@ private func refresh() async throws {
             try await MacWindow.getOrRegister(windowId: windowId, macApp: app)
         }
     }
+    if isStartup { try await restoreSavedLayoutOnce() }
 
     // Garbage collect workspaces after apps, because workspaces contain apps.
     Workspace.garbageCollectUnusedWorkspaces()
