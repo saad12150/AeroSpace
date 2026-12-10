@@ -116,14 +116,18 @@ extension Workspace {
 extension Monitor {
     @MainActor
     var activeWorkspace: Workspace {
-        if let existing = screenPointToVisibleWorkspace[rect.topLeftCorner] {
+        let point = rect.topLeftCorner
+        if let existing = screenPointToVisibleWorkspace[point] {
             return existing
         }
         // What if monitor configuration changed? (frame.origin is changed)
         rearrangeWorkspacesOnMonitors()
-        // Normally, recursion should happen only once more because we must take the value from the cache
-        // (Unless, monitor configuration data race happens)
-        return self.activeWorkspace
+        // Normally, the closest point is the point of this monitor.
+        // But if this monitor was disconnected after the caller had obtained it, rearrangeWorkspacesOnMonitors never
+        // adds its point. Don't retry, it would never end. Use the closest connected monitor, the next refresh session
+        // works with the up-to-date monitors. https://github.com/nikitabobko/AeroSpace/issues/506
+        return screenPointToVisibleWorkspace.minBy { ($0.key - point).vectorLength }?.value
+            ?? getStubWorkspace(for: self) // No monitors are connected
     }
 
     @MainActor
